@@ -104,7 +104,9 @@ resident on `INT 64h` first, then the game. Music plays on an emulated AdLib
 (OPL2, `src/host/opl2.c`), along with the game's own AdLib sound effects.
 With the `BEEPER` option, music and effects play on
 an emulated PC speaker. Keyboard only (the game has no mouse support). The
-intro film plays: T.EXE EXECs SHOWFILM.EXE, whose lift (19 routines) runs
+trading screens' sign is repainted from the German "PREIS" to "PRICE" as
+its picture is unpacked (`crt_native.c`; the original's English release
+showed PREIS). The intro film plays: T.EXE EXECs SHOWFILM.EXE, whose lift (19 routines) runs
 as the child process in EGA mode 0Dh, then the game carries on.
 
 ## Analogue Pocket

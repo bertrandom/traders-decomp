@@ -251,12 +251,57 @@ uint32_t pp_decrunch(CPU *cpu, uint32_t end, uint32_t dst, uint32_t eff)
     return len;
 }
 
+/* The trading screens' sign, "FAT-MIKE'S PREIS:$", is painted into both of
+ * their VGA sheets (V-AHANDG.PP, V-BHANDG.PP: 768 palette bytes, height,
+ * width, then 320x256 chunky pixels); the English release kept the German
+ * PREIS. It becomes PRICE as the sheet is unpacked: the same width, so the
+ * colon and the $ stay. P and R are left, I and E are moved from PREIS, and C
+ * is drawn in the sign's lettering (4 wide, as its S and R). The sheets are
+ * recognised by where their sign is and a hash of its 20x5 letter mask (one
+ * colour: the pixel at P's top left), so no other picture is touched. */
+static void sign_price(CPU *cpu, uint32_t dst, uint32_t len)
+{
+    static const struct { uint16_t x, y; } at[] = { { 10, 183 }, { 251, 32 } };
+    static const char *const c_glyph[5] = { ".###", "#...", "#...", "#...", ".###" };
+    if (len != 768 + 4 + 320 * 256 ||
+        lin_rd(cpu, dst + 768) + 256 * lin_rd(cpu, dst + 769) != 256 ||
+        lin_rd(cpu, dst + 770) + 256 * lin_rd(cpu, dst + 771) != 320) return;
+    for (unsigned i = 0; i < sizeof at / sizeof at[0]; i++) {
+        uint32_t base = dst + 772 + (uint32_t)at[i].y * 320 + at[i].x;
+        uint8_t ink = lin_rd(cpu, base), m[5][20];
+        uint32_t h = 2166136261u;
+        for (int y = 0; y < 5; y++)
+            for (int x = 0; x < 20; x++) {
+                m[y][x] = lin_rd(cpu, base + (uint32_t)y * 320 + (uint32_t)x) == ink;
+                h = (h ^ m[y][x]) * 16777619u;
+            }
+        if (h != 0x586CD757u) continue;
+        uint8_t bg = lin_rd(cpu, base + 3);            /* P's top row is ###. */
+        /* PREIS: P 0-3, R 5-8, E 10-12, I 14, S 16-19; PRICE: I 10, C 12-15, E 17-19 */
+        uint8_t n[5][20];
+        for (int y = 0; y < 5; y++) {
+            for (int x = 0; x < 20; x++) n[y][x] = x < 10 ? m[y][x] : 0;
+            n[y][10] = m[y][14];
+            for (int x = 0; x < 4; x++) n[y][12 + x] = c_glyph[y][x] == '#';
+            for (int x = 0; x < 3; x++) n[y][17 + x] = m[y][10 + x];
+        }
+        for (int y = 0; y < 5; y++)
+            for (int x = 10; x < 20; x++)
+                if (n[y][x] != m[y][x])
+                    lin_wr(cpu, base + (uint32_t)y * 320 + (uint32_t)x, n[y][x] ? ink : bg);
+        fprintf(stderr, "[pp] the trading sheet's sign: PREIS -> PRICE\n");
+    }
+}
+
 void fn_2917A(CPU *cpu)
 {
     uint16_t sp = cpu->sp;
     uint32_t end = far_lin(cpu, (uint16_t)(sp + 4)), dst = far_lin(cpu, (uint16_t)(sp + 8));
     uint32_t eff = far_lin(cpu, (uint16_t)(sp + 12));
     uint32_t len = pp_decrunch(cpu, end, dst, eff);
+#ifndef TRAD_NATIVE_CHECK   /* (that build compares this routine with its lifted body) */
+    sign_price(cpu, dst, len);
+#endif
     cpu->ax = (uint16_t)len;
     cpu->dx = (uint16_t)(len >> 16);
     cpu->es = (uint16_t)(dst >> 4);   /* (les di: an approximation; ES is scratch) */

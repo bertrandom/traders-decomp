@@ -321,6 +321,23 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   centred in the headings' font. The pause loop polls through RECOMP_TICK,
   so the window keeps being drawn while the game waits.
 
+## Session 10 (2026-12-01): FAT-MIKE'S PRICE
+
+- The trading screens' sign reads "FAT-MIKE'S PREIS:$" in the original's
+  English release too: it is not text (it is in neither GERMAN.TXT nor
+  T.EXE) but pixels in both trading sheets, V-AHANDG.PP (P's top left at
+  10,183, palette index 7) and V-BHANDG.PP (251,32, index 5), in a 5-row
+  lettering of one colour on black.
+- `sign_price` (`crt_native.c`), after `fn_2917A` unpacks a sheet, repaints
+  it as PRICE: PREIS and PRICE are the same width (P R E I S at 0-3, 5-8,
+  10-12, 14, 16-19), so P and R stay, I and E are moved from PREIS and a C is
+  drawn (4 wide, like the sign's S), and the colon and $ are untouched. A
+  sheet is recognised by the hash of its 20x5 letter mask at those places
+  (0x586CD757, the same in both), so no other picture changes and no game
+  pixels are in the source. Shared with the Pocket firmware. Not in the
+  TRAD_NATIVE_CHECK build, which compares the routine with its lifted body.
+  The EGA sheets (E-*.PP) are not patched: both ports run in VGA.
+
 ## Next
 
 1. **Listen** in the window and compare against DOSBox: tempo (now derived
