@@ -9,6 +9,7 @@
  * grid (one font pixel is one game pixel), over the picture darkened.
  */
 #include "options.h"
+#include "gamefont.h"
 #include "host/screen.h"
 #include "recomp/platform/font8x8.h"
 
@@ -145,82 +146,9 @@ int options_key(uint8_t code)
     return 1;
 }
 
-/* ---- the game's fonts (FONTS.PP) -------------------------------------------
- *
- * FONTS.PP, PowerPacker (PP20) packed, unpacks to 2,150 bytes: the big font
- * of the menus' headings ("MAIN MENU"), ASCII 32-91, 12 rows of 16 bits a
- * glyph; then the small font of the menus' text, ASCII 32-102, 5 rows of a
- * 16-bit word a glyph (the high byte, 5 pixels used). Upper case, digits and
- * some punctuation only (the lower case codes draw other glyphs). Read from
- * the game's folder; without it the panel uses the 8x8 text-mode font. */
+/* ---- fonts: the game's own (gamefont.c), else the 8x8 text-mode font ------ */
 
-typedef struct {
-    const uint8_t *data;
-    int first, count;       /* the characters */
-    int h, bpr;             /* rows a glyph, bytes a row */
-    int adv;                /* pixels from one character to the next */
-} Font;
-
-static uint8_t g_fonts_raw[4096];
-static Font g_big, g_small;
-
-/* k bits of the stream, read backwards, lowest bit first */
-static uint32_t rb(size_t *pos, uint32_t *buf, int *bits, const uint8_t *src, int k, int *bad)
-{
-    uint32_t v = 0;
-    while (k-- > 0) {
-        if (*bits == 0) {
-            if (*pos < 4) { *bad = 1; return 0; }
-            *pos -= 4;
-            *buf = (uint32_t)src[*pos] << 24 | (uint32_t)src[*pos + 1] << 16 | (uint32_t)src[*pos + 2] << 8 | src[*pos + 3];
-            *bits = 32;
-        }
-        v = v << 1 | (*buf & 1);
-        *buf >>= 1;
-        (*bits)--;
-    }
-    return v;
-}
-
-/* PP20: the packed stream is read backwards, bit by bit; the output is
- * written from its end. Returns the unpacked length, 0 on bad data. */
-static size_t pp20_unpack(const uint8_t *in, size_t n, uint8_t *out, size_t cap)
-{
-    if (n < 12 || memcmp(in, "PP20", 4) != 0) return 0;
-    const uint8_t *eff = in + 4;
-    size_t len = (size_t)in[n - 4] << 16 | (size_t)in[n - 3] << 8 | in[n - 2];
-    if (len > cap) return 0;
-    const uint8_t *src = in + 8;
-    size_t pos = n - 12;
-    uint32_t buf = 0;
-    int bits = 0, bad = 0;
-#define RB(k) rb(&pos, &buf, &bits, src, (k), &bad)
-    size_t o = len;
-    RB(in[n - 1]);                      /* the bits to skip */
-    while (o > 0 && !bad) {
-        if (RB(1) == 0) {               /* literals */
-            size_t k = 1, x;
-            do { x = RB(2); k += x; } while (x == 3 && !bad);
-            while (k-- && o > 0) out[--o] = (uint8_t)RB(8);
-            if (o == 0) break;
-        }
-        uint32_t x = RB(2), off;        /* a copy from further on */
-        size_t k = x + 2;
-        if (x == 3) {
-            off = RB(1) == 0 ? RB(7) : RB(eff[3]);
-            uint32_t y;
-            do { y = RB(3); k += y; } while (y == 7 && !bad);
-        } else {
-            off = RB(eff[x]);
-        }
-        while (k-- && o > 0) {
-            if (o + off + 1 > len) return 0;
-            o--; out[o] = out[o + off + 1];
-        }
-    }
-#undef RB
-    return bad ? 0 : len;
-}
+typedef GameFont Font;
 
 static void fonts_load(const char *gamedir)
 {
@@ -231,15 +159,12 @@ static void fonts_load(const char *gamedir)
     static uint8_t packed[4096];
     size_t n = fread(packed, 1, sizeof packed, f);
     fclose(f);
-    size_t len = pp20_unpack(packed, n, g_fonts_raw, sizeof g_fonts_raw);
-    if (len != 2150) { fprintf(stderr, "[options] %s: not the expected font data\n", p); return; }
-    g_big   = (Font){ g_fonts_raw,        32, 60, 12, 2, 14 };
-    g_small = (Font){ g_fonts_raw + 1440, 32, 71,  5, 2,  6 };
+    if (!gamefont_load(packed, n)) fprintf(stderr, "[options] %s: not the expected font data\n", p);
 }
 
 static const Font g_8x8 = { &font8x8_cp437[0][0], 0, 256, 8, 1, 8 };
-static const Font *big(void)   { return g_big.data ? &g_big : &g_8x8; }
-static const Font *small(void) { return g_small.data ? &g_small : &g_8x8; }
+static const Font *big(void)   { return gamefont_big() ? gamefont_big() : &g_8x8; }
+static const Font *small(void) { return gamefont_small() ? gamefont_small() : &g_8x8; }
 
 /* ---- drawing, in game pixels (gx, gy on the 320x200 grid) ------------------ */
 

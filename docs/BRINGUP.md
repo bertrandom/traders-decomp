@@ -346,6 +346,13 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   The desktop now sends O as A on that screen (`options_map_key`, always,
   not an option), so the key the screen names works; A and V still do.
 
+## Session 12 (2026-12-01): the fonts shared
+
+- The FONTS.PP unpacker and glyph drawer moved from `options.c` into
+  `src/host/gamefont.c`, which the Pocket firmware compiles too: it draws
+  GAME PAUSED while the game is paused, in the same heading font. The
+  desktop panel is unchanged.
+
 ## Next
 
 1. **Listen** in the window and compare against DOSBox: tempo (now derived
