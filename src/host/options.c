@@ -79,8 +79,9 @@ int options_mute_paused(void) { return g_opt[OPT_MUTE_PAUSED].value; }
  * Space and Right Shift fire for the right keys (as Ins); W A S D become
  * Q Z A X, and J and Left Shift fire for the left keys (as Space; only the
  * players' input reads Space and Ins from the table, and a key keeps its
- * own character for INT 16h, so Space still answers "press a key"). A key's break goes out as the code its make was sent as, so
- * that no key is left down when the screen changes while it is held. */
+ * own character for INT 16h, so Space still answers "press a key").
+ * A key's break goes out as the code its make was sent as, so that no key
+ * is left down when the screen changes while it is held. */
 static uint8_t g_sent_as[128];
 
 uint8_t options_map_key(uint8_t code, uint8_t *ascii)
@@ -92,6 +93,13 @@ uint8_t options_map_key(uint8_t code, uint8_t *ascii)
         return (uint8_t)(to | 0x80);
     }
     uint8_t to = sc;
+    /* Always, not an option: the "game in memory" warning says "O: CONTINUE
+     * OLD GAME", but its loop (2A18:12AC) reads N, A and V, never O (A for
+     * the German "Alt"). O is sent as A there, so the key it names works. */
+    if (g_screen == SCREEN_WARNING && sc == 0x18) {
+        to = 0x1E;
+        if (ascii) *ascii = 'a';
+    }
     if (g_opt[OPT_ALT_KEYS].value && g_screen == SCREEN_PLAY) {
         static const struct { uint8_t from, to, ascii; } map[] = {     /* ascii FF: its own */
             { 0x39, 0x52, 0xFF },   /* Space: Ins, the right keys' fire */

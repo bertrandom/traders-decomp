@@ -338,6 +338,14 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   TRAD_NATIVE_CHECK build, which compares the routine with its lifted body.
   The EGA sheets (E-*.PP) are not patched: both ports run in VGA.
 
+## Session 11 (2026-12-01): the warning's O
+
+- The "game in memory" warning says "O: CONTINUE OLD GAME", but its loop
+  (`2A18:12AC`, SCREEN_WARNING) reads N, A and V, never O: in the original
+  too, O does nothing (A is the German "Alt"; the Pocket's text says A).
+  The desktop now sends O as A on that screen (`options_map_key`, always,
+  not an option), so the key the screen names works; A and V still do.
+
 ## Next
 
 1. **Listen** in the window and compare against DOSBox: tempo (now derived
