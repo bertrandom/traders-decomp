@@ -186,10 +186,19 @@ SCREENS = {
     0x0FC2E: ('SCREEN_CALIBRATE','joystick calibration (1FC2:000E): Esc'),
 }
 
+# The game's pause (P: press, release, press, release; called from 22 places,
+# in play and in the menus), wrapped the same way: host_pause_enter/leave
+# (src/host/screen.h) keep g_game_paused set while it waits, so that a front
+# end can mute the sound.
+PAUSES = {
+    0x23177: 'pause (P): waits for P to be released, pressed and released again',
+}
+
 if TARGET == "fx":
     CODE_TABLES = []
     DS_SWITCHES = {}
     SCREENS = {}
+    PAUSES = {}
     OVERRIDES = {0x02803: '_setargv, as T.EXE 0x05F73 (native: fx_02803 in crt_native.c)'}
     EXTRA_ENTRIES = {
         0x02574: 'malloc/farmalloc shared body (the near entry jumps in), as T.EXE 0x05B17',
@@ -868,6 +877,11 @@ def main():
                 body += (f"\n\n/* {SCREENS[io][1]} */\n"
                          f"void {name}(CPU *cpu) {{ int _p = host_screen_enter({scr});"
                          f" {name}__screen(cpu); host_screen_leave(_p); }}")
+            if io in PAUSES:
+                body = body.replace(f"void {name}(", f"static void {name}__pause(", 1)
+                body += (f"\n\n/* {PAUSES[io]} */\n"
+                         f"void {name}(CPU *cpu) {{ int _p = host_pause_enter();"
+                         f" {name}__pause(cpu); host_pause_leave(_p); }}")
             if SPCHECK:
                 # Rename the body and call it through a wrapper that records
                 # SP either side. A function that returns must net-POP its
@@ -914,8 +928,8 @@ def main():
         for sg in sorted(segs_used):
             f.write(f"#define SEG_{sg:04X} IMGSEG(0x{sg:04X})\n")
         f.write("\n")
-        if SCREENS:
-            f.write("/* the menu loops (SCREENS in tools/lift_traders.py) */\n")
+        if SCREENS or PAUSES:
+            f.write("/* the menu loops and the pause (SCREENS, PAUSES in tools/lift_traders.py) */\n")
             f.write('#include "host/screen.h"\n\n')
         if SPCHECK:
             f.write("void recomp_enter(CPU *cpu, unsigned addr);\n")

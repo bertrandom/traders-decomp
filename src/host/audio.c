@@ -94,6 +94,11 @@ void audio_init(int want_device)
 
 /* Render up to the present. Called from the host's pump and before each
  * register write, so writes land at the right sample. */
+/* the output silenced (the chips still run, so the music carries on in
+ * time underneath); the WAV recording is left as the game sounds */
+static int g_mute;
+void audio_set_mute(int on) { g_mute = on; }
+
 void audio_pump(void)
 {
     if (!g_ready) return;
@@ -110,6 +115,7 @@ void audio_pump(void)
     speaker_mix(buf, (int)n);
     g_rendered += n;
     if (g_wav) { fwrite(buf, 2, (size_t)n, g_wav); g_wav_samples += (uint32_t)n; }
+    if (g_mute) memset(buf, 0, (size_t)n * 2);
     if (g_dev) {
         /* keep latency bounded: drop if more than 150 ms is already queued */
         if (SDL_GetQueuedAudioSize(g_dev) < OPL2_RATE * 2 * 15 / 100)

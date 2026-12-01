@@ -9,6 +9,7 @@
  * grid (one font pixel is one game pixel), over the picture darkened.
  */
 #include "options.h"
+#include "host/screen.h"
 #include "recomp/platform/font8x8.h"
 
 #include <SDL.h>
@@ -19,14 +20,18 @@
 typedef struct {
     const char *key;        /* in the file */
     const char *label;      /* on the panel */
-    const char *note;       /* under it */
+    const char *note[2];    /* under it */
     int value;              /* 0 off, 1 on */
 } Option;
 
-enum { OPT_SKIP_INTRO, OPT_COUNT };
+enum { OPT_SKIP_INTRO, OPT_ALT_KEYS, OPT_MUTE_PAUSED, OPT_SHOW_PAUSED, OPT_COUNT };
 
 static Option g_opt[OPT_COUNT] = {
-    [OPT_SKIP_INTRO] = { "skip_intro", "SKIP INTRO FILM", "FROM THE NEXT START", 0 },
+    [OPT_SKIP_INTRO] = { "skip_intro", "SKIP INTRO FILM", { "FROM THE NEXT START" }, 0 },
+    [OPT_ALT_KEYS]   = { "alternate_keys", "ALTERNATE KEYS",
+                         { "RIGHT: ARROWS, SPACE, RIGHT SHIFT", "LEFT: W A S D, J, LEFT SHIFT" }, 0 },
+    [OPT_MUTE_PAUSED] = { "mute_when_paused", "MUTE SOUND WHEN PAUSED", { "THE MUSIC PLAYS ON SILENTLY" }, 0 },
+    [OPT_SHOW_PAUSED] = { "show_game_paused", "SHOW GAME PAUSED", { "GAME PAUSED OVER THE GAME (P)" }, 0 },
 };
 static int g_open, g_sel;
 
@@ -65,6 +70,49 @@ static void save(void)
 
 int options_is_open(void) { return g_open; }
 int options_skip_intro(void) { return g_opt[OPT_SKIP_INTRO].value; }
+int options_mute_paused(void) { return g_opt[OPT_MUTE_PAUSED].value; }
+
+/* Alternate Keys. The game's two keyboard sets (the players' input,
+ * fn_0F85A, reads the INT 9 table): RIGHT KEYS the cursor keys, fire Ins
+ * (keypad 0); LEFT KEYS Q up, A down, Z left, X right, fire Space. With the
+ * option on, in play (not in the menus, where letters mean other things):
+ * Space and Right Shift fire for the right keys (as Ins); W A S D become
+ * Q Z A X, and J and Left Shift fire for the left keys (as Space; only the
+ * players' input reads Space and Ins from the table, and a key keeps its
+ * own character for INT 16h, so Space still answers "press a key"). A key's break goes out as the code its make was sent as, so
+ * that no key is left down when the screen changes while it is held. */
+static uint8_t g_sent_as[128];
+
+uint8_t options_map_key(uint8_t code, uint8_t *ascii)
+{
+    uint8_t sc = code & 0x7F;
+    if (code & 0x80) {
+        uint8_t to = g_sent_as[sc] ? g_sent_as[sc] : sc;
+        g_sent_as[sc] = 0;
+        return (uint8_t)(to | 0x80);
+    }
+    uint8_t to = sc;
+    if (g_opt[OPT_ALT_KEYS].value && g_screen == SCREEN_PLAY) {
+        static const struct { uint8_t from, to, ascii; } map[] = {     /* ascii FF: its own */
+            { 0x39, 0x52, 0xFF },   /* Space: Ins, the right keys' fire */
+            { 0x36, 0x52, 0 },      /* Right Shift: Ins */
+            { 0x11, 0x10, 'q' },    /* W: Q, up */
+            { 0x1E, 0x2C, 'z' },    /* A: Z, left */
+            { 0x1F, 0x1E, 'a' },    /* S: A, down */
+            { 0x20, 0x2D, 'x' },    /* D: X, right */
+            { 0x24, 0x39, 0xFF },   /* J: Space, the left keys' fire */
+            { 0x2A, 0x39, ' ' },    /* Left Shift: Space */
+        };
+        for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
+            if (map[i].from == sc) {
+                to = map[i].to;
+                if (ascii && map[i].ascii != 0xFF) *ascii = map[i].ascii;
+                break;
+            }
+    }
+    g_sent_as[sc] = to;
+    return to;
+}
 
 int options_key(uint8_t code)
 {
@@ -229,28 +277,43 @@ static void text_c(const Font *ft, int gy, const char *s, uint8_t r, uint8_t g, 
     text(ft, (320 - text_w(ft, s)) / 2, gy, s, r, g, b);
 }
 
+static int nnotes(const Option *o) { return (o->note[0] != NULL) + (o->note[1] != NULL); }
+
+/* "Show game paused": while the game's pause routine waits for P
+ * (g_game_paused, screen.h), the picture under dark grey and GAME PAUSED in
+ * the main menu's heading font */
+static void draw_paused(void)
+{
+    fill(0, 0, 320, 200, 32, 32, 32, 176);
+    const Font *ft = big();
+    text_c(ft, (200 - ft->h) / 2, "GAME PAUSED", 255, 255, 255);
+}
+
 void options_draw(void *renderer, const void *pic)
 {
-    if (!g_open) return;
+    int paused = g_game_paused && g_opt[OPT_SHOW_PAUSED].value;
+    if (!g_open && !paused) return;
     g_ren = (SDL_Renderer *)renderer;
     g_pic = *(const SDL_Rect *)pic;
     SDL_BlendMode old;
     SDL_GetRenderDrawBlendMode(g_ren, &old);
     SDL_SetRenderDrawBlendMode(g_ren, SDL_BLENDMODE_BLEND);
+    if (paused) draw_paused();
+    if (!g_open) { SDL_SetRenderDrawBlendMode(g_ren, old); return; }
 
     const Font *sm = small();
     const int lh = sm->h + 3;                           /* a line of the small font */
     fill(0, 0, 320, 200, 0, 0, 0, 160);                 /* the game, darkened */
     const int px = 48, pw = 224, py = 52;
     const int top = py + 10 + big()->h + 8;             /* the first option */
-    const int ph = top - py + (2 * lh + 6) * OPT_COUNT + lh + 10;
+    int ph = top - py + lh + 10;
+    for (int i = 0; i < OPT_COUNT; i++) ph += lh * (1 + nnotes(&g_opt[i])) + 6;
     fill(px, py, pw, ph, 200, 200, 200, 255);           /* the panel: light frame */
     fill(px + 2, py + 2, pw - 4, ph - 4, 24, 32, 72, 255);
     text_c(big(), py + 8, "OPTIONS", 255, 255, 255);
     fill(px + 12, top - 6, pw - 24, 1, 120, 130, 170, 255);
 
-    for (int i = 0; i < OPT_COUNT; i++) {
-        int y = top + (2 * lh + 6) * i;
+    for (int i = 0, y = top; i < OPT_COUNT; y += lh * (1 + nnotes(&g_opt[i])) + 6, i++) {
         int sel = i == g_sel;
         if (sel) fill(px + 6, y - 2, pw - 12, sm->h + 4, 60, 76, 150, 255);
         uint8_t c = sel ? 255 : 200;
@@ -258,7 +321,8 @@ void options_draw(void *renderer, const void *pic)
         const char *v = g_opt[i].value ? "ON" : "OFF";
         text(sm, px + pw - 12 - text_w(sm, v), y, v,
              g_opt[i].value ? 120 : 220, g_opt[i].value ? 230 : 120, 120);
-        if (g_opt[i].note) text(sm, px + 12, y + lh, g_opt[i].note, 140, 150, 190);
+        for (int k = 0; k < nnotes(&g_opt[i]); k++)
+            text(sm, px + 12, y + lh * (k + 1), g_opt[i].note[k], 140, 150, 190);
     }
     text_c(sm, py + ph - lh - 5, "RETURN: CHANGE    ESC: CLOSE", 170, 180, 220);
 

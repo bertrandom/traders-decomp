@@ -126,9 +126,11 @@ static void run_script(CPU *cpu)
     while (g_iscript < g_nscript && g_script[g_iscript].at <= now) {
         Script *e = &g_script[g_iscript++];
         if (e->shot) { snapshot(cpu, e->shot); continue; }
-        if (getenv("TRAD_VERBOSE")) fprintf(stderr, "[keys] %llu ms: scancode %02X\n", (unsigned long long)now, e->sc);
         if (options_key(e->sc)) continue;
-        host_key((uint8_t)(e->sc & 0x7F), e->ascii, !(e->sc & 0x80));
+        uint8_t ascii = e->ascii, sc = options_map_key(e->sc, &ascii);
+        if (getenv("TRAD_VERBOSE")) fprintf(stderr, "[keys] %llu ms: scancode %02X (the game gets %02X), screen %d\n",
+                                            (unsigned long long)now, e->sc, sc, g_screen);
+        host_key((uint8_t)(sc & 0x7F), ascii, !(sc & 0x80));
     }
 }
 
@@ -143,14 +145,18 @@ static void frame(CPU *cpu)
         uint8_t sc = sdl_scancode_to_xt(ev.key.keysym.scancode);
         if (sc && options_key(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc)) continue;
         if (options_is_open()) continue;
+        uint8_t ascii = 0;
+        SDL_Keycode k = ev.key.keysym.sym;
+        if (k >= 32 && k < 127) ascii = (uint8_t)k;
+        else if (k == SDLK_RETURN) ascii = 13;
+        else if (k == SDLK_ESCAPE) ascii = 27;
+        else if (k == SDLK_BACKSPACE) ascii = 8;
+        if (sc && !ev.key.repeat)       /* Alternate Keys: what the game gets */
+            sc = (uint8_t)(options_map_key(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc, &ascii) & 0x7F);
+        else if (sc && ev.key.repeat)
+            sc = (uint8_t)(options_map_key(sc, &ascii) & 0x7F);
         if (sc && !ev.key.repeat) scancode_push(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc);
         if (ev.type == SDL_KEYDOWN) {   /* typematic repeats too, as the BIOS */
-            uint8_t ascii = 0;
-            SDL_Keycode k = ev.key.keysym.sym;
-            if (k >= 32 && k < 127) ascii = (uint8_t)k;
-            else if (k == SDLK_RETURN) ascii = 13;
-            else if (k == SDLK_ESCAPE) ascii = 27;
-            else if (k == SDLK_BACKSPACE) ascii = 8;
             if (sc || ascii) keyboard_push(&g_dos.keyboard, sc, ascii);
         }
     }
@@ -166,6 +172,16 @@ static void pump(CPU *cpu)
     uint64_t now = SDL_GetTicks64();
 
     run_script(cpu);
+    /* "Mute sound when paused": g_game_paused is set while the game's pause
+     * routine waits for P (screen.h) */
+    {
+        static int muted;
+        int m = g_game_paused && options_mute_paused();
+        if (m != muted && getenv("TRAD_VERBOSE"))
+            fprintf(stderr, "[options] %llu ms: sound %s\n", (unsigned long long)now, m ? "muted (paused)" : "back on");
+        muted = m;
+        audio_set_mute(m);
+    }
     audio_pump();
 
     if (g_have_window && now - last_frame >= 16) {

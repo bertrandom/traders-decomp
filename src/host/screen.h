@@ -28,4 +28,10 @@ extern volatile int g_screen;
 static inline int host_screen_enter(int s) { int p = g_screen; g_screen = s; return p; }
 static inline void host_screen_leave(int p) { g_screen = p; }
 
+/* set while the game's pause routine runs (PAUSES in tools/lift_traders.py):
+ * the game is paused, waiting for P (the desktop's "Mute sound when paused") */
+extern volatile int g_game_paused;
+static inline int host_pause_enter(void) { int p = g_game_paused; g_game_paused = 1; return p; }
+static inline void host_pause_leave(int p) { g_game_paused = p; }
+
 #endif

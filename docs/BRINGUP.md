@@ -296,6 +296,30 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   Pocket's Core Setting uses: the EXEC of SHOWFILM is answered as if the
   film had run (exit code 1). Saved in `work/options.cfg`; `TRAD_NOFILM`
   still works as before.
+- Second option: Alternate Keys. The players' input routine (`fn_0F85A`,
+  `1F85:000A`) reads two keyboard sets from the INT 9 table: RIGHT KEYS the
+  cursor keys (bits 1 right, 2 left, 4 up, 8 down) and Ins/keypad 0 to fire
+  (16); LEFT KEYS X right, Z left, Q up, A down and Space to fire. With the
+  option on and `g_screen` at SCREEN_PLAY, `options_map_key` sends Space
+  and Right Shift as Ins, W A S D as Q Z A X, and J and Left Shift as Space
+  (make and break; the ASCII for INT 16h follows, except that Space and J
+  keep their own). Only `fn_0F85A` reads Space and Ins from the INT 9
+  table, so taking Space for the right keys' fire costs nothing else. A break goes out as the code its make was
+  sent as, so a key held while the screen changes is not left down. In the
+  menus the letters are left alone. `TRAD_VERBOSE` logs each scripted key
+  with the code the game gets.
+- Third option: Mute sound when paused. The game's pause is one routine,
+  `fn_23177` (`22F3:0047`, called from 22 places): if P is down it waits for
+  P to be released, pressed and released. `tools/lift_traders.py` `PAUSES`
+  wraps it like the menus: `host_pause_enter/leave` (`screen.h`) keep
+  `g_game_paused` set while it waits (re-lift: only that function changed).
+  With the option on, `pump()` silences the output (`audio_set_mute`); the
+  OPL2 and FXDRIVER keep running, as in the original, so the music has moved
+  on when the sound comes back. The WAV recording is not muted.
+- Fourth option: Show game paused. While `g_game_paused` is set, the
+  overlay hook draws the picture under dark grey (alpha 176) and GAME PAUSED
+  centred in the headings' font. The pause loop polls through RECOMP_TICK,
+  so the window keeps being drawn while the game waits.
 
 ## Next
 

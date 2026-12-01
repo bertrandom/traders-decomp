@@ -51,6 +51,7 @@ void native_check_scratch(CPU *cpu, void (*native)(CPU *), void (*lifted)(CPU *)
 void audio_init(int want_device);
 void audio_close(void);
 void audio_pump(void);
+void audio_set_mute(int on);          /* silence the output (desktop) */
 int  audio_port_out(uint16_t port, uint8_t val);
 int  audio_port_in(uint16_t port, uint8_t *val);
 

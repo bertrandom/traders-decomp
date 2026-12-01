@@ -20,5 +20,9 @@ void options_draw(void *renderer, const void *pic);
 
 /* the options */
 int  options_skip_intro(void);       /* dos_host.c g_film_skip */
+/* Alternate Keys: a key's XT make/break code as the game should get it (in
+ * play, with the option on: WASD, the Shifts); *ascii set when it changes */
+uint8_t options_map_key(uint8_t code, uint8_t *ascii);
+int  options_mute_paused(void);       /* silence while the game is paused (P) */
 
 #endif

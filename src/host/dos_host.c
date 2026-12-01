@@ -431,6 +431,7 @@ static void install_fxdriver(CPU *cpu, const char *path)
 
 /* the running menu (screen.h): set by the wrappers around the lifted menu loops */
 volatile int g_screen;
+volatile int g_game_paused;     /* screen.h: the game's pause routine is running */
 
 const char *g_showfilm_path;
 int (*g_film_skip)(void);
