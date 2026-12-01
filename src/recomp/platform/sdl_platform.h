@@ -28,6 +28,9 @@ typedef struct {
     int   up_w, up_h;   /* its size; 0 when the renderer has no target textures */
     int   square;       /* TRAD_SQUARE: square pixels (16:10) instead of 4:3 */
     char  shot[512];    /* non-empty: save the next frame as drawn in the window (BMP) */
+    /* drawn over the picture (the front end's panels): the SDL_Renderer*, the
+     * picture's SDL_Rect* in the renderer's pixels */
+    void (*overlay)(void *renderer, const void *pic);
 } Platform;
 
 /* Initialize SDL2 window and renderer */

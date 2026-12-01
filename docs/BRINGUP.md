@@ -277,6 +277,26 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   `! " # $ ' ( ) + , - . / : ; = ?`, nothing for `< > %` and no lower case
   (those draw other glyphs).
 
+## Session 9 (2026-12-01): an Options panel
+
+- The desktop build has an Options panel on the backtick key
+  (`src/host/options.c`): drawn over the picture through a new
+  `Platform.overlay` hook (`sdl_platform.c`), on the game's 320x200 grid, in
+  the game's own fonts: FONTS.PP (PowerPacker, unpacked by a small C port of
+  the decruncher) is 2,150 bytes, the headings' font (ASCII 32-91, 12 rows
+  of 16 bits) then the menu text's (ASCII 32-102, 5 rows, one 16-bit word a
+  row, 5 pixels wide). Read from the game folder at start, not copied into
+  the source; without it the panel falls back to the 8x8 text-mode font. While it is open, `pump()` loops on the window and
+  the game is stopped; `host_us()` leaves that time out, so the game's timers
+  do not rush to catch up, and the audio queue runs dry.
+- Keys reach it as XT codes (`options_key`), so `TRAD_KEYS` can drive it:
+  `TRAD_KEYS='1500:`,2200:Return,3500:`'` opens it, toggles the first line,
+  closes it.
+- First option: skip the intro film. It sets `g_film_skip`, the hook the
+  Pocket's Core Setting uses: the EXEC of SHOWFILM is answered as if the
+  film had run (exit code 1). Saved in `work/options.cfg`; `TRAD_NOFILM`
+  still works as before.
+
 ## Next
 
 1. **Listen** in the window and compare against DOSBox: tempo (now derived

@@ -26,6 +26,7 @@ endif()
 
 set(RUNTIME_SOURCES
     src/host/main.c
+    src/host/options.c
     src/host/dos_host.c
     src/host/crt_native.c
     src/host/sf_native.c

@@ -12,6 +12,9 @@
  * window, keys, audio device, scripted input, screenshots, watchdog. Driven
  * from RECOMP_TICK on every lifted loop back-edge.
  *
+ * Options: the ` key opens a panel over the game (options.c), kept in
+ * work/options.cfg; while it is open the game is stopped.
+ *
  * Environment:
  *   TRAD_HEADLESS=1     no window
  *   TRAD_WATCHDOG=N     exit after N seconds (dumps dispatch misses first)
@@ -25,6 +28,7 @@
 #include "recomp/platform/sdl_platform.h"
 #include "gen/recomp_all.h"
 #include "host.h"
+#include "options.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -88,11 +92,15 @@ static void script_parse(void)
 
 /* ---- time and exit ---------------------------------------------------------- */
 
+/* the time the Options panel was open: left out of the game's clock, so that
+ * its timers do not catch up in a rush when it closes */
+static uint64_t g_paused;
+
 uint64_t host_us(void)
 {
     static uint64_t c0;
     if (!c0) c0 = SDL_GetPerformanceCounter();
-    uint64_t c = SDL_GetPerformanceCounter() - c0, f = SDL_GetPerformanceFrequency();
+    uint64_t c = SDL_GetPerformanceCounter() - c0 - g_paused, f = SDL_GetPerformanceFrequency();
     return c / f * 1000000ull + c % f * 1000000ull / f;
 }
 
@@ -110,46 +118,71 @@ void host_on_exit(CPU *cpu)
 int g_recomp_tick_budget = 1;
 
 static void snapshot(CPU *cpu, const char *path);
+
+/* TRAD_KEYS and TRAD_SHOTS due by now; keys go to the Options panel first */
+static void run_script(CPU *cpu)
+{
+    uint64_t now = SDL_GetTicks64();
+    while (g_iscript < g_nscript && g_script[g_iscript].at <= now) {
+        Script *e = &g_script[g_iscript++];
+        if (e->shot) { snapshot(cpu, e->shot); continue; }
+        if (getenv("TRAD_VERBOSE")) fprintf(stderr, "[keys] %llu ms: scancode %02X\n", (unsigned long long)now, e->sc);
+        if (options_key(e->sc)) continue;
+        host_key((uint8_t)(e->sc & 0x7F), e->ascii, !(e->sc & 0x80));
+    }
+}
+
+/* the window: its keys, and a frame */
+static void frame(CPU *cpu)
+{
+    /* Key events: raw make/break codes for the guest's INT 9, and the
+     * BIOS buffer for INT 16h; the Options panel takes its own first. */
+    SDL_Event ev;
+    SDL_PumpEvents();
+    while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT, SDL_KEYDOWN, SDL_KEYUP) > 0) {
+        uint8_t sc = sdl_scancode_to_xt(ev.key.keysym.scancode);
+        if (sc && options_key(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc)) continue;
+        if (options_is_open()) continue;
+        if (sc && !ev.key.repeat) scancode_push(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc);
+        if (ev.type == SDL_KEYDOWN) {   /* typematic repeats too, as the BIOS */
+            uint8_t ascii = 0;
+            SDL_Keycode k = ev.key.keysym.sym;
+            if (k >= 32 && k < 127) ascii = (uint8_t)k;
+            else if (k == SDLK_RETURN) ascii = 13;
+            else if (k == SDLK_ESCAPE) ascii = 27;
+            else if (k == SDLK_BACKSPACE) ascii = 8;
+            if (sc || ascii) keyboard_push(&g_dos.keyboard, sc, ascii);
+        }
+    }
+    platform_poll_events(&g_plat, &g_dos);
+    if (!g_plat.running) { recomp_dump_misses("work/trad_misses.txt"); exit(0); }
+    present_prepare(cpu);
+    platform_render(&g_plat, cpu, &g_dos);
+}
+
 static void pump(CPU *cpu)
 {
     static uint64_t last_frame;
     uint64_t now = SDL_GetTicks64();
 
-    while (g_iscript < g_nscript && g_script[g_iscript].at <= now) {
-        Script *e = &g_script[g_iscript++];
-        if (e->shot) { snapshot(cpu, e->shot); continue; }
-        if (getenv("TRAD_VERBOSE")) fprintf(stderr, "[keys] %llu ms: scancode %02X\n", (unsigned long long)now, e->sc);
-        host_key((uint8_t)(e->sc & 0x7F), e->ascii, !(e->sc & 0x80));
-    }
-
+    run_script(cpu);
     audio_pump();
 
-    if (g_have_window) {
-        if (now - last_frame >= 16) {
-            last_frame = now;
-            /* Key events: raw make/break codes for the guest's INT 9, and the
-             * BIOS buffer for INT 16h. */
-            SDL_Event ev;
-            SDL_PumpEvents();
-            while (SDL_PeepEvents(&ev, 1, SDL_GETEVENT, SDL_KEYDOWN, SDL_KEYUP) > 0) {
-                
-                uint8_t sc = sdl_scancode_to_xt(ev.key.keysym.scancode);
-                if (sc && !ev.key.repeat) scancode_push(ev.type == SDL_KEYUP ? (uint8_t)(sc | 0x80) : sc);
-                if (ev.type == SDL_KEYDOWN) {   /* typematic repeats too, as the BIOS */
-                    uint8_t ascii = 0;
-                    SDL_Keycode k = ev.key.keysym.sym;
-                    if (k >= 32 && k < 127) ascii = (uint8_t)k;
-                    else if (k == SDLK_RETURN) ascii = 13;
-                    else if (k == SDLK_ESCAPE) ascii = 27;
-                    else if (k == SDLK_BACKSPACE) ascii = 8;
-                    if (sc || ascii) keyboard_push(&g_dos.keyboard, sc, ascii);
-                }
-            }
-            platform_poll_events(&g_plat, &g_dos);
-            if (!g_plat.running) { recomp_dump_misses("work/trad_misses.txt"); exit(0); }
-            present_prepare(cpu);
-            platform_render(&g_plat, cpu, &g_dos);
+    if (g_have_window && now - last_frame >= 16) {
+        last_frame = now;
+        frame(cpu);
+    }
+
+    /* the Options panel: the game stops here until it is closed (the
+     * audio queue runs dry: silence) */
+    if (options_is_open()) {
+        uint64_t c0 = SDL_GetPerformanceCounter();
+        while (options_is_open()) {
+            SDL_Delay(16);
+            run_script(cpu);
+            if (g_have_window) frame(cpu);
         }
+        g_paused += SDL_GetPerformanceCounter() - c0;
     }
 
     /* BIOS tick, the guest's INT 8 at its PIT rate, INT 9 per scancode */
@@ -263,12 +296,16 @@ int main(int argc, char **argv)
     atexit(audio_close);
     g_t_start = host_us() / 1e6;
     /* FXDRIVER, unpacked (LZEXE removed): see README */
-    /* the intro film, which T.EXE EXECs (TRAD_NOFILM: skip it) */
+    /* the intro film, which T.EXE EXECs (TRAD_NOFILM: skip it; the Options
+     * panel's "Skip intro film": as if it had run) */
+    options_load(gamedir);
     g_showfilm_path = getenv("TRAD_NOFILM") ? NULL : "work/unpacked/SHOWFILM.EXE";
+    g_film_skip = options_skip_intro;
     if (host_boot(g_cpu, exe, getenv("TRAD_NOFX") ? NULL : "work/unpacked/FXDRIVER.EXE") != 0) return 1;
 
     if (!getenv("TRAD_HEADLESS")) {
         if (platform_init(&g_plat, WINDOW_SCALE) == 0) { g_have_window = 1; g_plat.running = 1; }
+        g_plat.overlay = options_draw;
     }
     script_parse();
     if (getenv("TRAD_WATCHDOG"))

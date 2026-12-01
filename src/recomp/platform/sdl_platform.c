@@ -347,6 +347,7 @@ void platform_render(Platform *plat, const CPU *cpu, const DosState *dos)
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, tex, NULL, &dst);
+    if (plat->overlay) plat->overlay(ren, &dst);
     if (plat->shot[0]) {
         SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, ow, oh, 32, SDL_PIXELFORMAT_ARGB8888);
         if (s && SDL_RenderReadPixels(ren, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch) == 0)

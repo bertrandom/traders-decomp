@@ -60,6 +60,17 @@ Ghidra loads the image at `1000:0000`, so Ghidra `SSSS:OOOO` = image offset
 `SSSS*16+OOOO-0x10000`. Lifted functions are named `fn_XXXXX` by **image
 offset** (file offset − 0x3600).
 
+### Options
+
+The backtick key (`` ` ``) opens an Options panel over the game, which stops
+while it is open. Up and Down choose a line, Return (or Space, Left, Right)
+changes it, and `` ` `` or Esc closes it. Changes are saved at once in
+`work/options.cfg` (`TRAD_OPTIONS=path` for another file).
+
+| Option | Effect |
+|--------|--------|
+| Skip intro film | from the next start, the game goes straight to its title, as if the film had run (as the Pocket core's Core Setting does) |
+
 ### Debug switches
 
 | Variable | Effect |
@@ -110,6 +121,7 @@ src/host/dos_host.c        the machine, shared with the Pocket firmware: loader,
                            EXEC of SHOWFILM (the intro)
 src/host/screen.h          which menu is running (g_screen), kept by the SCREENS wrappers lift_traders.py puts around the menu loops
 src/host/main.c            desktop front end (SDL): window, keys, audio device, scripted input, screenshots, watchdog
+src/host/options.c         desktop: the Options panel (` key), drawn over the game in its own fonts (FONTS.PP), kept in work/options.cfg
 src/host/vga.c             planar VGA (Mode X): planes, latches, CRTC start address; EGA mode 0Dh for the film
 src/host/crt_native.c      routines run natively: Borland CRT (_setargv, 32-bit divide) and, for speed, the game's
                            PP decrunch, huge memcpy and chunky-to-planar (checked: -DTRAD_NATIVE_CHECK=ON)
