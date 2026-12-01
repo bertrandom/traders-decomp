@@ -1,0 +1,55 @@
+# Generated recompiled code
+src/game/recomp/gen/
+
+# Build artifacts
+build/
+out/
+cmake-build-*/
+*.obj
+*.o
+*.lib
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+CMakeSettings.json
+CMakeUserPresets.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Game data (user-supplied)
+game_data/
+*.xbe
+*.iso
+
+# Analysis output (large, regeneratable)
+tools/output/
+*.json.bak
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Original game files and anything derived from them
+original/
+reference/
+work/
+src/recomp/gen/
+build-*/
+src/recomp/gen_fx/
+src/recomp/gen_sf/
+# the lifted bodies of the native routines (game code), for TRAD_NATIVE_CHECK
+tools/native_check/lifted.c
