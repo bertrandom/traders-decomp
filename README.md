@@ -224,3 +224,10 @@ tools/pcrecomp_home.py     where the tools find it (PCRECOMP_HOME, the submodule
 
 Lifted output and game files are derivative of the original and stay out of
 git; run `python3 vendor/pcrecomp/tools/audit_repo.py .` before publishing.
+
+## AI usage
+
+The tools, the host code, the changes to the pcrecomp runtime and these
+docs were written with [Claude Code](https://claude.com/claude-code), Anthropic's
+AI coding agent (Claude Opus). Every commit in this repo carries a
+`Co-Authored-By: Claude` line.
