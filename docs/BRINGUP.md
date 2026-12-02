@@ -329,14 +329,26 @@ then calls `fn_230B7(150)`. The film used to be skipped because EXEC failed.
   10,183, palette index 7) and V-BHANDG.PP (251,32, index 5), in a 5-row
   lettering of one colour on black.
 - `sign_price` (`crt_native.c`), after `fn_2917A` unpacks a sheet, repaints
-  it as PRICE: PREIS and PRICE are the same width (P R E I S at 0-3, 5-8,
-  10-12, 14, 16-19), so P and R stay, I and E are moved from PREIS and a C is
-  drawn (4 wide, like the sign's S), and the colon and $ are untouched. A
-  sheet is recognised by the hash of its 20x5 letter mask at those places
+  it as PRICE, exactly as Linel lettered it in a later English edition
+  (below): P and R one pixel right, I and E moved from PREIS, a C 3 wide,
+  the colon and $ untouched (PREIS: P 0-3, R 5-8, E 10-12, I 14, S 16-19;
+  PRICE: P 1-4, R 6-9, I 11, C 13-15, E 17-19). The result is byte for byte
+  that edition's V-AHANDE.PP / V-BHANDE.PP (53 pixels from ours). A sheet is
+  recognised by the hash of its 20x5 letter mask at those places
   (0x586CD757, the same in both), so no other picture changes and no game
   pixels are in the source. Shared with the Pocket firmware. Not in the
   TRAD_NATIVE_CHECK build, which compares the routine with its lifted body.
   The EGA sheets (E-*.PP) are not patched: both ports run in VGA.
+- The editions in `reference/`: the two "(1992)" zips are one file, the
+  copy in `original/`. "(1991)(Merit Software)" is the German release: the
+  same 30 files but `german.txt` in German (its warning reads "A: Altes
+  Spiel fortsetzen", which is where the A key comes from).
+  "DOS_EN" is a later English edition: no SHOWFILM, the text as
+  ENGLISCH.TXT (the same as our GERMAN.TXT, O included), the trading sheets
+  as V-AHANDE/V-BHANDE with PRICE, and a different T.EXE build (190,176
+  image bytes against 194,336, 3,394 relocations against 3,427; only a third
+  of it matches ours at aligned positions, so every address moved). The
+  lift stays on the 1992 T.EXE.
 
 ## Session 11 (2026-12-01): the warning's O
 

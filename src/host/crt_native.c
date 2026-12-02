@@ -254,15 +254,17 @@ uint32_t pp_decrunch(CPU *cpu, uint32_t end, uint32_t dst, uint32_t eff)
 /* The trading screens' sign, "FAT-MIKE'S PREIS:$", is painted into both of
  * their VGA sheets (V-AHANDG.PP, V-BHANDG.PP: 768 palette bytes, height,
  * width, then 320x256 chunky pixels); the English release kept the German
- * PREIS. It becomes PRICE as the sheet is unpacked: the same width, so the
- * colon and the $ stay. P and R are left, I and E are moved from PREIS, and C
- * is drawn in the sign's lettering (4 wide, as its S and R). The sheets are
+ * PREIS. It becomes PRICE as the sheet is unpacked, as Linel lettered it in
+ * a later English edition (its V-AHANDE.PP and V-BHANDE.PP: the same sheets
+ * but for these 53 pixels, which this reproduces exactly): P and R one
+ * pixel to the right, I and E moved from PREIS, a C 3 wide, the colon and
+ * the $ where they were. The letters come from the sheet itself; the sheets are
  * recognised by where their sign is and a hash of its 20x5 letter mask (one
  * colour: the pixel at P's top left), so no other picture is touched. */
 static void sign_price(CPU *cpu, uint32_t dst, uint32_t len)
 {
     static const struct { uint16_t x, y; } at[] = { { 10, 183 }, { 251, 32 } };
-    static const char *const c_glyph[5] = { ".###", "#...", "#...", "#...", ".###" };
+    static const char *const c_glyph[5] = { ".##", "#..", "#..", "#..", ".##" };
     if (len != 768 + 4 + 320 * 256 ||
         lin_rd(cpu, dst + 768) + 256 * lin_rd(cpu, dst + 769) != 256 ||
         lin_rd(cpu, dst + 770) + 256 * lin_rd(cpu, dst + 771) != 320) return;
@@ -277,16 +279,17 @@ static void sign_price(CPU *cpu, uint32_t dst, uint32_t len)
             }
         if (h != 0x586CD757u) continue;
         uint8_t bg = lin_rd(cpu, base + 3);            /* P's top row is ###. */
-        /* PREIS: P 0-3, R 5-8, E 10-12, I 14, S 16-19; PRICE: I 10, C 12-15, E 17-19 */
+        /* PREIS: P 0-3, R 5-8, E 10-12, I 14, S 16-19;
+         * PRICE: P 1-4, R 6-9, I 11, C 13-15, E 17-19 */
         uint8_t n[5][20];
         for (int y = 0; y < 5; y++) {
-            for (int x = 0; x < 20; x++) n[y][x] = x < 10 ? m[y][x] : 0;
-            n[y][10] = m[y][14];
-            for (int x = 0; x < 4; x++) n[y][12 + x] = c_glyph[y][x] == '#';
-            for (int x = 0; x < 3; x++) n[y][17 + x] = m[y][10 + x];
+            memset(n[y], 0, sizeof n[y]);
+            for (int x = 0; x < 4; x++) { n[y][1 + x] = m[y][x]; n[y][6 + x] = m[y][5 + x]; }
+            n[y][11] = m[y][14];
+            for (int x = 0; x < 3; x++) { n[y][13 + x] = c_glyph[y][x] == '#'; n[y][17 + x] = m[y][10 + x]; }
         }
         for (int y = 0; y < 5; y++)
-            for (int x = 10; x < 20; x++)
+            for (int x = 0; x < 20; x++)
                 if (n[y][x] != m[y][x])
                     lin_wr(cpu, base + (uint32_t)y * 320 + (uint32_t)x, n[y][x] ? ink : bg);
         fprintf(stderr, "[pp] the trading sheet's sign: PREIS -> PRICE\n");
