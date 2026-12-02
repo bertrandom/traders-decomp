@@ -13,7 +13,9 @@ import json, os, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PCRECOMP = os.environ.get('PCRECOMP', os.path.join(ROOT, '..', 'pcrecomp'))
+sys.path.insert(0, HERE)
+from pcrecomp_home import pcrecomp_home          # noqa: E402
+PCRECOMP = pcrecomp_home()
 sys.path.insert(0, os.path.join(PCRECOMP, 'tools', 'disasm'))
 
 from analyze import Analyzer                       # noqa: E402

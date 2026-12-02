@@ -1,9 +1,14 @@
 # traders-decomp
 
 Static recompilation of **Traders: The Intergalactic Trading Game** (1992,
-Linel; DOS), built with the [pcrecomp](../pcrecomp) toolbox. The game's
+Linel; DOS), built with the [pcrecomp](https://github.com/sp00nznet/pcrecomp) toolbox. The game's
 16-bit x86 is lifted to C and run on pcrecomp's `recomp16` DOS runtime and
 SDL2. No emulator is involved.
+
+pcrecomp is a git submodule (`vendor/pcrecomp`), used by the lift tools:
+clone with `git clone --recursive`, or run `git submodule update --init` in
+an existing checkout. (`PCRECOMP_HOME` points the tools at another checkout;
+without either they fall back to a sibling `../pcrecomp`.)
 
 Game files are not in this repo. Unzip your copy into `original/`:
 
@@ -33,13 +38,13 @@ python3 tools/lift_traders.py
 
 # 2b. the music driver: unpack (LZEXE, signature restored), catalog, lift (src/recomp/gen_fx/)
 python3 -c "d=bytearray(open('original/Traders/FXDRIVER.EXE','rb').read()); d[0x1c:0x20]=b'LZ91'; open('work/fxd_lz91.exe','wb').write(d)"
-python3 ../pcrecomp/tools/drm/unlzexe.py work/fxd_lz91.exe work/unpacked/FXDRIVER.EXE
+python3 vendor/pcrecomp/tools/drm/unlzexe.py work/fxd_lz91.exe work/unpacked/FXDRIVER.EXE
 python3 tools/analyze_traders.py fx
 TRAD_TARGET=fx python3 tools/lift_traders.py
 
 # 2c. the intro film: unpack (EXEPACK) and lift (src/recomp/gen_sf/); its
 #     routines are listed by hand in the script (hand-written asm, 1.6 KB)
-python3 ../pcrecomp/tools/drm/unexepack.py original/Traders/SHOWFILM.EXE work/unpacked/SHOWFILM.EXE
+python3 vendor/pcrecomp/tools/drm/unexepack.py original/Traders/SHOWFILM.EXE work/unpacked/SHOWFILM.EXE
 python3 tools/lift_showfilm.py
 
 # 3. build and run (from the repo root)
@@ -52,7 +57,7 @@ decompile in `work/ghidra/` (`T.EXE_decompiled.c`), useful for reading:
 
 ```bash
 analyzeHeadless work/ghidra traders -import original/Traders/T.EXE -overwrite \
-  -scriptPath ../pcrecomp/tools/ghidra \
+  -scriptPath vendor/pcrecomp/tools/ghidra \
   -postScript ExportFunctions.java $PWD/work/ghidra -postScript DecompileAll.java $PWD/work/ghidra
 ```
 
@@ -139,7 +144,9 @@ src/recomp/gen/            lifted T.EXE (generated, never committed)
 src/recomp/gen_fx/         lifted FXDRIVER.EXE (generated, never committed)
 src/recomp/gen_sf/         lifted SHOWFILM.EXE (generated, never committed)
 work/                      analysis output, Ghidra project, logs (never committed)
+vendor/pcrecomp/           the pcrecomp toolkit (submodule): analyzer, lifter, unpackers, Ghidra scripts
+tools/pcrecomp_home.py     where the tools find it (PCRECOMP_HOME, the submodule, ../pcrecomp)
 ```
 
 Lifted output and game files are derivative of the original and stay out of
-git; run `python3 ../pcrecomp/tools/audit_repo.py .` before publishing.
+git; run `python3 vendor/pcrecomp/tools/audit_repo.py .` before publishing.

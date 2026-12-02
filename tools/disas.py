@@ -2,7 +2,9 @@
 """disas.py START [END] - disassemble T.EXE by image offset (hex)."""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, '..', 'pcrecomp', 'tools', 'disasm'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pcrecomp_home import pcrecomp_home
+sys.path.insert(0, os.path.join(pcrecomp_home(), 'tools', 'disasm'))
 from decode16 import Decoder
 d = open(os.path.join(ROOT, 'original', 'Traders', 'T.EXE'), 'rb').read()
 H = 0x3600

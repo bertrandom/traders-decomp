@@ -1,0 +1,3 @@
+[submodule "vendor/pcrecomp"]
+	path = vendor/pcrecomp
+	url = https://github.com/sp00nznet/pcrecomp.git

@@ -24,7 +24,9 @@ The host loads it at SF_SEG (src/host/dos_host.c) when T.EXE EXECs it.
 import os, re, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PCRECOMP = os.environ.get("PCRECOMP_HOME", os.path.join(ROOT, "..", "pcrecomp"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pcrecomp_home import pcrecomp_home   # noqa: E402
+PCRECOMP = pcrecomp_home()
 sys.path.insert(0, os.path.join(PCRECOMP, "tools", "disasm"))
 sys.path.insert(0, os.path.join(PCRECOMP, "tools", "lift"))
 from decode16 import Decoder   # noqa: E402
