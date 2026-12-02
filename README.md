@@ -195,6 +195,48 @@ The same lift runs on the Pocket as an openFPGA core:
 `src/recomp`, `src/host/dos_host.c`, `vga.c` and `crt_native.c` from here
 unchanged, with its own front end in place of `main.c` and `audio.c`.
 
+```mermaid
+flowchart LR
+    game[("Traders game files<br/>archive.org release")]
+
+    subgraph decomp["traders-decomp"]
+        direction TB
+        pcrecomp["vendor/pcrecomp<br/>(submodule)"]
+        lift["lift tools<br/>tools/*.py"]
+        gen["lifted C<br/>src/recomp/gen, gen_fx, gen_sf"]
+        shared["shared host code<br/>src/recomp runtime, dos_host.c,<br/>vga.c, crt_native.c, gamefont.c"]
+        desk["desktop front end<br/>main.c, audio.c, options.c"]
+        bin["./build/traders<br/>(SDL2)"]
+        pcrecomp --> lift --> gen
+        gen --> bin
+        shared --> bin
+        desk --> bin
+    end
+
+    subgraph pocket["traders-pocket"]
+        direction TB
+        sub["decomp/<br/>(submodule, pinned commit)"]
+        fwfront["firmware front end"]
+        fw["traders_fw.bin<br/>(clang, RISC-V)"]
+        mkpack["tools/mkpack.py"]
+        data["traders_data.bin"]
+        soc["SoC from the SkyRoads core<br/>Hazard3, jtopl2, VGA scan-out"]
+        bit["bitstream<br/>(Quartus)"]
+        sub --> fw
+        fwfront --> fw
+        mkpack --> data
+        soc --> bit
+    end
+
+    game --> lift
+    game --> bin
+    game --> mkpack
+    decomp -. "git submodule" .-> sub
+    fw --> device["Analogue Pocket"]
+    data --> device
+    bit --> device
+```
+
 ## Layout
 
 ```
