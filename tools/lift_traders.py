@@ -124,6 +124,7 @@ EXTRA_ENTRIES = {
     0x28C05: 'INT 9 keyboard handler (installed by 0x28BC2): key-down table at DGROUP:3D75',
     0x294C1: 'interrupt handler that saves every register, DS=CS (sound/timer hook)',
     0x28FDC: 'a bare retf: the default far callback the timer chains to',
+    0x02956: 'a bare retf called far at run time (once a dispatch miss in work/trad_misses.txt)',
     0x2914D: 'INT 21h hook (installed with the timer): answers get/set vector 8 itself so a driver hooking the timer chains behind the game',
     0x00732: 'per-tick callback in AdLib mode: the game\'s own AdLib sound-effects player',
     0x01407: 'effects player per-voice routine (stored in [di+29h]/[di+2Bh])',
