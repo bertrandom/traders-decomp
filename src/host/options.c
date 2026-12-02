@@ -28,7 +28,7 @@ typedef struct {
 enum { OPT_SKIP_INTRO, OPT_ALT_KEYS, OPT_MUTE_PAUSED, OPT_SHOW_PAUSED, OPT_COUNT };
 
 static Option g_opt[OPT_COUNT] = {
-    [OPT_SKIP_INTRO] = { "skip_intro", "SKIP INTRO FILM", { "FROM THE NEXT START" }, 0 },
+    [OPT_SKIP_INTRO] = { "skip_intro", "SKIP INTRO FILM", { "FROM THE NEXT START" }, 1 },
     [OPT_ALT_KEYS]   = { "alternate_keys", "ALTERNATE KEYS",
                          { "RIGHT: ARROWS, SPACE, RIGHT SHIFT", "LEFT: W A S D, J, LEFT SHIFT" }, 0 },
     [OPT_MUTE_PAUSED] = { "mute_when_paused", "MUTE SOUND WHEN PAUSED", { "THE MUSIC PLAYS ON SILENTLY" }, 0 },

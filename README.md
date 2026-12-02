@@ -69,7 +69,7 @@ changes it, and `` ` `` or Esc closes it. Changes are saved at once in
 
 | Option | Effect |
 |--------|--------|
-| Skip intro film | from the next start, the game goes straight to its title, as if the film had run (as the Pocket core's Core Setting does) |
+| Skip intro film | on by default: the game goes straight to its title, as if the film had run (as the Pocket core's Core Setting does). Turned off, the film plays from the next start |
 | Alternate Keys | in play (not in the menus): RIGHT KEYS fire with Space or Right Shift as well as Ins; LEFT KEYS move with W A S D instead of Q Z A X and fire with J or Left Shift instead of Space. Choose the sets in the game's Control Menu as usual |
 | Mute sound when paused | silence while the game is paused (P). The original keeps playing the music through a pause; with this on it carries on silently and is heard again from where it has got to |
 | Show game paused | while the game is paused (P), the picture goes dark grey with GAME PAUSED in the middle, in the main menu's heading font; it clears on unpause |
