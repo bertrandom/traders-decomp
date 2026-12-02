@@ -154,9 +154,14 @@ void port_out8(CPU *cpu, uint16_t port, uint8_t val)
     static int verbose = -1;
     if (verbose < 0) verbose = getenv("TRAD_PORTLOG") != NULL;
     if (verbose) {
-        static unsigned seen[0x400][256];
-        if (port < 0x400 && seen[port][val]++ == 0)
+        /* each distinct (port, value) once; allocated only when logging (a
+         * static table would be 1 MB of every Pocket save state) */
+        static uint8_t (*seen)[256];
+        if (!seen) seen = calloc(0x400, sizeof *seen);
+        if (seen && port < 0x400 && !seen[port][val]) {
+            seen[port][val] = 1;
             fprintf(stderr, "[port] out %03X <- %02X\n", port, val);
+        }
     }
     if (vga_port_out(port, val)) return;
     if (audio_port_out(port, val)) return;
