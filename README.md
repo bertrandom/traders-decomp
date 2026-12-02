@@ -116,7 +116,8 @@ as the child process in EGA mode 0Dh, then the game carries on.
 
 ## Analogue Pocket
 
-The same lift runs on the Pocket as an openFPGA core: `../traders-pocket`
+The same lift runs on the Pocket as an openFPGA core:
+[traders-pocket](https://github.com/bertrandom/traders-pocket)
 (a RISC-V SoC in the FPGA, from the SkyRoads core). Its firmware compiles
 `src/recomp`, `src/host/dos_host.c`, `vga.c` and `crt_native.c` from here
 unchanged, with its own front end in place of `main.c` and `audio.c`.
